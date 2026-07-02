@@ -1,0 +1,149 @@
+# Ollama Configuration for bolt.diy
+# This file contains recommended Ollama settings for optimal performance with bolt.diy
+
+# ======================================
+# Ollama Server Configuration
+# ======================================
+# These settings can be configured in Ollama's configuration file
+# or passed as environment variables when running Ollama
+
+# Server settings
+ollama:
+  # Host and port configuration
+  host: 0.0.0.0  # Allow external connections (for Docker)
+  port: 11434    # Default Ollama port
+  
+  # Performance settings
+  max_loaded_models: 2  # Number of models to keep loaded in memory
+  gpu_memory_limit: 0.9  # Use 90% of available GPU memory
+  
+  # Model management
+  keep_alive: 24h  # Keep models loaded for 24 hours
+  
+  # Origins (CORS)
+  origins:
+    - "*"  # Allow all origins (adjust for production)
+
+# ======================================
+# Recommended Models for bolt.diy
+# ======================================
+# These models work well with bolt.diy and offer good performance
+
+recommended_models:
+  # General purpose models
+  - name: llama3.2
+    description: "Meta's latest open model, great for general use"
+    sizes: ["3b", "11b", "70b"]
+    recommended: "llama3.2:3b"
+    
+  - name: mistral
+    description: "Mistral AI's high-quality model"
+    sizes: ["7b", "14b"]
+    recommended: "mistral:7b"
+    
+  - name: phi3.5
+    description: "Microsoft's efficient model, great for coding"
+    sizes: ["3.8b"]
+    recommended: "phi3.5:3.8b"
+    
+  # Coding-specific models
+  - name: codellama
+    description: "Specialized for coding tasks"
+    sizes: ["7b", "13b", "34b"]
+    recommended: "codellama:13b"
+    
+  - name: deepseek-coder-v2
+    description: "Advanced coding model"
+    sizes: ["6b", "33b"]
+    recommended: "deepseek-coder-v2:6b"
+    
+  - name: qwen2.5-coder
+    description: "Qwen coding model"
+    sizes: ["7b"]
+    recommended: "qwen2.5-coder:7b"
+    
+  # Lightweight models (good for testing)
+  - name: tinyllama
+    description: "Very small, fast model for testing"
+    sizes: ["1.1b"]
+    recommended: "tinyllama:1.1b"
+    
+  - name: phi3
+    description: "Microsoft's lightweight model"
+    sizes: ["3b", "7b"]
+    recommended: "phi3:3b"
+
+# ======================================
+# Model Pull Commands
+# ======================================
+# Run these commands to download recommended models:
+
+# General purpose
+# ollama pull llama3.2:3b
+# ollama pull mistral:7b
+# ollama pull phi3.5:3.8b
+
+# Coding
+# ollama pull codellama:13b
+# ollama pull deepseek-coder-v2:6b
+# ollama pull qwen2.5-coder:7b
+
+# Lightweight (for testing)
+# ollama pull tinyllama:1.1b
+# ollama pull phi3:3b
+
+# ======================================
+# Docker Configuration
+# ======================================
+# For Docker deployments, use the docker-compose.yaml file
+# which includes an Ollama service with optimized settings
+
+# Start Ollama with Docker:
+# docker-compose up -d ollama
+
+# View Ollama logs:
+# docker logs ollama
+
+# Stop Ollama:
+# docker-compose down
+
+# ======================================
+# Performance Tips
+# ======================================
+# 1. GPU Acceleration: Ensure you have proper GPU drivers installed
+# 2. Memory: Allocate enough memory for your models
+# 3. CPU: More CPU cores = better performance
+# 4. Storage: Use fast SSD storage for model files
+# 5. Network: Use localhost or Docker internal networking
+
+# ======================================
+# Troubleshooting
+# ======================================
+# Common issues and solutions:
+
+# Issue: Ollama not reachable
+# Solution: Check if Ollama is running: `ollama serve` or `docker ps`
+
+# Issue: Model download slow
+# Solution: Use a mirror or wait for better connectivity
+
+# Issue: Out of memory
+# Solution: Reduce max_loaded_models or use smaller models
+
+# Issue: GPU not detected
+# Solution: Install proper GPU drivers and CUDA/cuDNN
+
+# Issue: Port conflict
+# Solution: Change the port in configuration or stop conflicting service
+
+# ======================================
+# bolt.diy Specific Settings
+# ======================================
+# These environment variables can be set in .env.local:
+
+# OLLAMA_API_BASE_URL=http://127.0.0.1:11434
+# DEFAULT_NUM_CTX=32768
+# VITE_LOG_LEVEL=debug
+
+# For Docker deployments:
+# OLLAMA_API_BASE_URL=http://ollama:11434

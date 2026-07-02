@@ -2,7 +2,7 @@ import { BaseProvider } from '~/lib/modules/llm/base-provider';
 import type { ModelInfo } from '~/lib/modules/llm/types';
 import type { IProviderSetting } from '~/types/model';
 import type { LanguageModelV1 } from 'ai';
-import { createOllama } from 'ollama-ai-provider';
+import { createOllama } from 'ollama-ai-provider-v2';
 import { logger } from '~/utils/logger';
 
 interface OllamaModelDetails {
@@ -59,7 +59,8 @@ export default class OllamaProvider extends BaseProvider {
     });
 
     if (!baseUrl) {
-      throw new Error('No baseUrl found for Ollama provider');
+      // Default to standard Ollama port
+      baseUrl = 'http://127.0.0.1:11434';
     }
 
     baseUrl = this.resolveDockerUrl(baseUrl, serverEnv);
@@ -123,12 +124,20 @@ export default class OllamaProvider extends BaseProvider {
 
     logger.debug('Ollama Base Url used: ', baseUrl);
 
+    // Create Ollama provider with v2 configuration
     const ollamaProvider = createOllama({
       baseURL: `${baseUrl}/api`,
+      // Enable streaming by default for better UX
+      fetchOptions: {
+        // Increase timeout for local inference
+        timeout: 120000, // 2 minutes
+      },
     });
 
     return ollamaProvider(model, {
       numCtx: this.getDefaultNumCtx(serverEnv),
+      // Enable streaming for better response handling
+      stream: true,
     });
   };
 }
