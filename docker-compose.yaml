@@ -1,4 +1,31 @@
+version: '3.8'
+
 services:
+  # Ollama service for local AI inference
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ollama
+    restart: unless-stopped
+    ports:
+      - '11434:11434'
+    volumes:
+      - ollama_data:/root/.ollama
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      - OLLAMA_HOST=0.0.0.0
+      - OLLAMA_ORIGINS=*
+      - OLLAMA_KEEP_ALIVE=24h
+      - OLLAMA_MAX_LOADED_MODELS=2
+      - OLLAMA_GPU_MEMORY_LIMIT=0.9
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:11434/api/tags"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    networks:
+      - bolt-network
+
   app-prod:
     image: bolt-ai:production
     build:
@@ -13,7 +40,6 @@ services:
     environment:
       - NODE_ENV=production
       - COMPOSE_PROFILES=production
-      # No strictly needed but serving as hints for Coolify
       - PORT=5173
       - GROQ_API_KEY=${GROQ_API_KEY}
       - HuggingFace_API_KEY=${HuggingFace_API_KEY}
@@ -21,7 +47,7 @@ services:
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
       - OPEN_ROUTER_API_KEY=${OPEN_ROUTER_API_KEY}
       - GOOGLE_GENERATIVE_AI_API_KEY=${GOOGLE_GENERATIVE_AI_API_KEY}
-      - OLLAMA_API_BASE_URL=${OLLAMA_API_BASE_URL}
+      - OLLAMA_API_BASE_URL=http://ollama:11434
       - XAI_API_KEY=${XAI_API_KEY}
       - TOGETHER_API_KEY=${TOGETHER_API_KEY}
       - TOGETHER_API_BASE_URL=${TOGETHER_API_BASE_URL}
@@ -31,9 +57,14 @@ services:
       - RUNNING_IN_DOCKER=true
     extra_hosts:
       - 'host.docker.internal:host-gateway'
+    depends_on:
+      ollama:
+        condition: service_healthy
     command: pnpm run dockerstart
     profiles:
       - production
+    networks:
+      - bolt-network
 
   app-dev:
     image: bolt-ai:development
@@ -59,7 +90,7 @@ services:
       - OPEN_ROUTER_API_KEY=${OPEN_ROUTER_API_KEY}
       - XAI_API_KEY=${XAI_API_KEY}
       - GOOGLE_GENERATIVE_AI_API_KEY=${GOOGLE_GENERATIVE_AI_API_KEY}
-      - OLLAMA_API_BASE_URL=${OLLAMA_API_BASE_URL}
+      - OLLAMA_API_BASE_URL=http://ollama:11434
       - TOGETHER_API_KEY=${TOGETHER_API_KEY}
       - TOGETHER_API_BASE_URL=${TOGETHER_API_BASE_URL}
       - AWS_BEDROCK_CONFIG=${AWS_BEDROCK_CONFIG}
@@ -76,8 +107,13 @@ services:
       - /app/node_modules
     ports:
       - '5173:5173'
+    depends_on:
+      ollama:
+        condition: service_healthy
     command: pnpm run dev --host 0.0.0.0
     profiles: ['development', 'default']
+    networks:
+      - bolt-network
 
   app-prebuild:
     image: ghcr.io/stackblitz-labs/bolt.diy:latest
@@ -86,13 +122,25 @@ services:
     environment:
       - NODE_ENV=production
       - COMPOSE_PROFILES=production
-      # No strictly needed but serving as hints for Coolify
       - PORT=5173
-      - OLLAMA_API_BASE_URL=http://127.0.0.1:11434
+      - OLLAMA_API_BASE_URL=http://ollama:11434
       - DEFAULT_NUM_CTX=${DEFAULT_NUM_CTX:-32768}
       - RUNNING_IN_DOCKER=true
     extra_hosts:
       - 'host.docker.internal:host-gateway'
+    depends_on:
+      ollama:
+        condition: service_healthy
     command: pnpm run dockerstart
     profiles:
       - prebuilt
+    networks:
+      - bolt-network
+
+volumes:
+  ollama_data:
+    driver: local
+
+networks:
+  bolt-network:
+    driver: bridge
